@@ -1,0 +1,206 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Planning visuel des disponibilités</h1>
+    <div class="header-actions">
+      <button type="button" class="btn-primary" (click)="showAssignForm = !showAssignForm">
+        {{ showAssignForm ? 'Fermer' : '+ Affecter un artificier' }}
+      </button>
+      <a routerLink="/pyrotechnicians" class="btn-secondary">Liste des artificiers</a>
+    </div>
+  </div>
+
+  @if (actionError()) {
+    <p class="error">{{ actionError() }}</p>
+  }
+
+  @if (showAssignForm) {
+    <form class="card assign-form" (ngSubmit)="assignPyrotechnician()">
+      <label class="field">
+        <span>Artificier *</span>
+        <select [(ngModel)]="assignPyroId" name="assignPyroId" required>
+          <option value="">-- Sélectionner un artificier --</option>
+          @for (p of planning(); track p.pyrotechnicianId) {
+            <option [value]="p.pyrotechnicianId">
+              {{ p.pyrotechnicianName || 'Artificier #' + p.pyrotechnicianId }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="field field-grow">
+        <span>Spectacle *</span>
+        <select [(ngModel)]="assignShowId" name="assignShowId" required>
+          <option value="">-- Sélectionner un spectacle --</option>
+          @for (s of shows(); track s.id) {
+            <option [value]="s.id">
+              {{ s.label || 'Spectacle #' + s.id }}
+              @if (s.date) {
+                — {{ s.date | date: 'dd/MM/yyyy' }}
+              }
+              @if (s.address) {
+                ({{ s.address }})
+              }
+            </option>
+          }
+        </select>
+      </label>
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="!assignPyroId || !assignShowId"
+        >
+          Affecter
+        </button>
+      </div>
+    </form>
+  }
+
+  <div class="card toolbar">
+    <div class="month-nav">
+      <button type="button" class="btn-secondary" (click)="prevMonth()">← Précédent</button>
+      <span class="month-title">{{ monthLabel() }}</span>
+      <button type="button" class="btn-secondary" (click)="nextMonth()">Suivant →</button>
+      <button type="button" class="btn-primary" (click)="goToToday()">Mois courant</button>
+    </div>
+
+    <div class="filter-group">
+      <label for="pyroFilter">Artificier :</label>
+      <select
+        id="pyroFilter"
+        [ngModel]="selectedPyroId()"
+        (ngModelChange)="selectedPyroId.set($event)"
+      >
+        <option value="all">Tous les artificiers ({{ planning().length }})</option>
+        @for (p of planning(); track p.pyrotechnicianId) {
+          <option [value]="p.pyrotechnicianId">
+            {{ p.pyrotechnicianName || 'Artificier #' + p.pyrotechnicianId }}
+          </option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item">
+      <span class="swatch swatch-free"></span> Disponible
+    </span>
+    <span class="legend-item">
+      <span class="swatch swatch-busy"></span> Affecté (spectacle)
+    </span>
+    <span class="legend-item">
+      <span class="swatch swatch-weekend"></span> Week-end
+    </span>
+  </div>
+
+  @if (loading()) {
+    <p class="info">Chargement...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (visiblePlanning().length === 0) {
+    <p class="empty">Aucun artificier enregistré.</p>
+  } @else {
+    <section class="card grid-card">
+      <table class="planning-grid">
+        <thead>
+          <tr>
+            <th class="sticky-col">Artificier</th>
+            @for (d of days(); track d.day) {
+              <th
+                class="day-col"
+                [class.col-weekend]="d.isWeekend"
+                [class.col-today]="d.isToday"
+              >
+                <div class="weekday">{{ d.weekday }}</div>
+                <div class="day-num">{{ d.day }}</div>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of visiblePlanning(); track p.pyrotechnicianId) {
+            <tr>
+              <td class="sticky-col pyro-name">
+                <a [routerLink]="['/pyrotechnicians', p.pyrotechnicianId]">
+                  {{ p.pyrotechnicianName || 'Artificier #' + p.pyrotechnicianId }}
+                </a>
+              </td>
+              @for (d of days(); track d.day) {
+                @let daySlots = getSlotsForDay(p, d.day);
+                <td
+                  class="day-cell"
+                  [class.cell-busy]="daySlots.length > 0"
+                  [class.cell-free]="daySlots.length === 0 && !d.isWeekend"
+                  [class.cell-weekend]="daySlots.length === 0 && d.isWeekend"
+                  [class.col-today]="d.isToday"
+                  [title]="getCellTooltip(p, d.day)"
+                >
+                  @if (daySlots.length > 0) {
+                    <span class="busy-dot">{{ daySlots.length > 1 ? daySlots.length : '●' }}</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Affectations prévues — {{ monthLabel() }}</h2>
+      @if (monthAssignments().length === 0) {
+        <p class="empty">
+          Aucune affectation prévue sur ce mois — tous les artificiers affichés sont disponibles.
+        </p>
+      } @else {
+        <table class="details-table">
+          <thead>
+            <tr>
+              <th>Artificier</th>
+              <th>Spectacle</th>
+              <th>Lieu</th>
+              <th>Début</th>
+              <th>Fin</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of monthAssignments(); track item.pyrotechnicianId + '-' + item.slot.showId) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/pyrotechnicians', item.pyrotechnicianId]">
+                    {{ item.pyrotechnicianName }}
+                  </a>
+                </td>
+                <td>{{ item.slot.title || 'Spectacle #' + item.slot.showId }}</td>
+                <td>{{ item.slot.location || '—' }}</td>
+                <td>
+                  {{
+                    item.slot.startDate
+                      ? (item.slot.startDate | date: 'dd/MM/yyyy HH:mm')
+                      : '—'
+                  }}
+                </td>
+                <td>
+                  {{
+                    item.slot.endDate
+                      ? (item.slot.endDate | date: 'dd/MM/yyyy HH:mm')
+                      : '—'
+                  }}
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn-link-danger"
+                    (click)="removeAssignment(item)"
+                  >
+                    Retirer
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</div>

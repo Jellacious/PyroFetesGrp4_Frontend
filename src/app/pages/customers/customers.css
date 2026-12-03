@@ -1,0 +1,150 @@
+.customers-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-primary {
+  padding: 6px 12px;
+  border: 1px solid #0d6efd;
+  background: #0d6efd;
+  color: #ffffff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.form-grid input,
+.form-grid select {
+  padding: 6px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  background: #ffffff;
+}
+
+.error-inline {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: #dc3545;
+  font-size: 0.85rem;
+}
+
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.filters-bar input,
+.filters-bar select {
+  padding: 6px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  background: #ffffff;
+}
+
+.filters-bar input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.filters-bar button {
+  padding: 6px 12px;
+  border: 1px solid #0d6efd;
+  background: #0d6efd;
+  color: #ffffff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.filters-bar button.secondary {
+  border-color: #ced4da;
+  background: #ffffff;
+  color: #495057;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #dee2e6;
+}
+
+th {
+  font-weight: 600;
+  color: #495057;
+  background: #f8f9fa;
+}
+
+td a {
+  color: #0d6efd;
+  text-decoration: none;
+}
+
+td a:hover {
+  text-decoration: underline;
+}
+
+.info,
+.empty {
+  color: #6c757d;
+}
+
+.error-box {
+  background: #f8d7da;
+  color: #842029;
+  border: 1px solid #f5c2c7;
+  border-radius: 6px;
+  padding: 14px 16px;
+}
+
+.error-box p {
+  margin: 0 0 10px;
+}
+
+.error-box button {
+  padding: 6px 12px;
+  border: 1px solid #842029;
+  background: #ffffff;
+  color: #842029;
+  border-radius: 4px;
+  cursor: pointer;
+}

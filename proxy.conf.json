@@ -1,0 +1,7 @@
+{
+  "/Api": {
+    "target": "http://localhost:5185",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

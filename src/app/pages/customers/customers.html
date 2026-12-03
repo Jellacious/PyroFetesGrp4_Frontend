@@ -1,0 +1,92 @@
+<div class="customers-page">
+  <div class="page-header">
+    <h1>Clients &amp; Prospects</h1>
+    <button type="button" class="btn-primary" (click)="showForm = !showForm">
+      {{ showForm ? 'Fermer' : '+ Nouveau client / prospect' }}
+    </button>
+  </div>
+
+  @if (showForm) {
+    <form class="card form-grid" (ngSubmit)="createCustomer()">
+      <input type="text" [(ngModel)]="newName" name="name" placeholder="Nom *" required />
+      <select [(ngModel)]="newCustomerTypeLabel" name="customerTypeLabel" required>
+        @for (seg of segments; track seg) {
+          <option [value]="seg">{{ seg }}</option>
+        }
+      </select>
+      <input type="email" [(ngModel)]="newEmail" name="email" placeholder="Email" />
+      <input type="text" [(ngModel)]="newPhone" name="phone" placeholder="Téléphone" />
+      <input type="text" [(ngModel)]="newAddress" name="address" placeholder="Adresse" />
+      <input type="text" [(ngModel)]="newNote" name="note" placeholder="Notes / Opportunités" />
+      <button type="submit" class="btn-primary">Enregistrer</button>
+      @if (formError()) {
+        <p class="error-inline">{{ formError() }}</p>
+      }
+    </form>
+  }
+
+  <section class="filters-bar">
+    <input
+      type="text"
+      [(ngModel)]="search"
+      (keyup.enter)="loadCustomers()"
+      placeholder="Rechercher par nom ou email..."
+    />
+
+    <select [(ngModel)]="statusFilter" (change)="loadCustomers()">
+      <option value="all">Tous les statuts</option>
+      <option value="client">Clients</option>
+      <option value="prospect">Prospects</option>
+    </select>
+
+    <select [(ngModel)]="typeFilter" (change)="loadCustomers()">
+      <option value="">Tous les segments</option>
+      @for (type of availableTypes(); track type) {
+        <option [value]="type">{{ type }}</option>
+      }
+    </select>
+
+    <button type="button" (click)="loadCustomers()">Rechercher</button>
+    <button type="button" class="secondary" (click)="resetFilters()">Réinitialiser</button>
+  </section>
+
+  @if (loading()) {
+    <p class="info">Chargement...</p>
+  } @else if (error()) {
+    <div class="error-box">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="loadCustomers()">Réessayer</button>
+    </div>
+  } @else if (customers().length === 0) {
+    <p class="empty">Aucun client ou prospect trouvé.</p>
+  } @else {
+    <section class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Segment</th>
+            <th>Statut</th>
+            <th>Email</th>
+            <th>Téléphone</th>
+            <th>Commandes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of customers(); track c.id) {
+            <tr>
+              <td>{{ c.name }}</td>
+              <td>{{ c.customerType?.label || '—' }}</td>
+              <td>{{ c.isClient ? 'Client' : 'Prospect' }}</td>
+              <td>{{ c.email || '—' }}</td>
+              <td>{{ c.phone || '—' }}</td>
+              <td>{{ c.showsCount }}</td>
+              <td><a [routerLink]="['/customers', c.id]">Voir fiche</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>

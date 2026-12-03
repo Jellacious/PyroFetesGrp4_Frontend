@@ -1,0 +1,190 @@
+<div class="page">
+  <div class="breadcrumb">
+    <a routerLink="/providers">← Retour aux prestataires</a>
+  </div>
+
+  @if (loading()) {
+    <p class="info">Chargement...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (provider(); as p) {
+    <div class="page-header">
+      <h1>{{ p.name || 'Prestataire #' + p.id }}</h1>
+      <div class="header-actions">
+        @if (!editingProvider) {
+          <button type="button" class="btn-secondary" (click)="startEditProvider()">Modifier</button>
+        }
+        <button type="button" class="btn-danger" (click)="deleteProvider()">Supprimer</button>
+      </div>
+    </div>
+
+    @if (actionError()) {
+      <p class="error">{{ actionError() }}</p>
+    }
+    @if (actionMessage()) {
+      <p class="success">{{ actionMessage() }}</p>
+    }
+
+    <section class="card">
+      <h2>Informations générales</h2>
+      @if (editingProvider) {
+        <form class="form-grid" (ngSubmit)="saveProvider()">
+          <input type="text" [(ngModel)]="editName" name="editName" placeholder="Nom *" required />
+          <input type="email" [(ngModel)]="editEmail" name="editEmail" placeholder="Email" />
+          <input type="text" [(ngModel)]="editPhone" name="editPhone" placeholder="Téléphone" />
+          <input type="text" [(ngModel)]="editAddress" name="editAddress" placeholder="Adresse" />
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Enregistrer</button>
+            <button type="button" class="btn-secondary" (click)="cancelEditProvider()">
+              Annuler
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p><strong>Email :</strong> {{ p.email || '—' }}</p>
+        <p><strong>Téléphone :</strong> {{ p.phone || '—' }}</p>
+        <p><strong>Adresse :</strong> {{ p.address || '—' }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Types de prestation</h2>
+      @if (p.serviceTypes && p.serviceTypes.length > 0) {
+        <div class="tags">
+          @for (t of p.serviceTypes; track t.id) {
+            <span class="tag">
+              {{ t.label }}
+              <button
+                type="button"
+                class="tag-remove"
+                title="Retirer ce type"
+                (click)="detachServiceType(t.id)"
+              >
+                ×
+              </button>
+            </span>
+          }
+        </div>
+      } @else {
+        <p class="empty">Aucun type de prestation associé.</p>
+      }
+
+      @if (availableServiceTypes().length > 0) {
+        <div class="inline-form top-gap">
+          <select [(ngModel)]="selectedServiceTypeId" name="selectedServiceTypeId">
+            <option [ngValue]="null">Associer un type de prestation...</option>
+            @for (t of availableServiceTypes(); track t.id) {
+              <option [ngValue]="t.id">{{ t.label }}</option>
+            }
+          </select>
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="!selectedServiceTypeId"
+            (click)="attachServiceType()"
+          >
+            Associer
+          </button>
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Historique des prestations &amp; contrats</h2>
+      <form class="inline-form" (ngSubmit)="addContract()">
+        <select [(ngModel)]="showId" name="showId" required>
+          <option [ngValue]="null">Sélectionner un spectacle *</option>
+          @for (s of availableShows(); track s.id) {
+            <option [ngValue]="s.id">
+              {{ s.label || 'Spectacle #' + s.id }}
+              @if (s.date) {
+                ({{ s.date | date: 'dd/MM/yyyy' }})
+              }
+            </option>
+          }
+        </select>
+        <input
+          type="number"
+          step="0.01"
+          [(ngModel)]="price"
+          name="price"
+          placeholder="Montant (€)"
+        />
+        <input type="text" [(ngModel)]="subject" name="subject" placeholder="Objet / Conditions" />
+        <button type="submit" class="btn-primary" [disabled]="!showId">Ajouter contrat</button>
+      </form>
+
+      @if (history().length === 0) {
+        <p class="empty">Aucun contrat enregistré.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Spectacle</th>
+              <th>Date</th>
+              <th>Durée</th>
+              <th>Lieu</th>
+              <th>Montant</th>
+              <th>Objet / Conditions</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of history(); track c.showId) {
+              <tr>
+                <td>{{ c.showLabel || '#' + c.showId }}</td>
+                <td>{{ c.showDate ? (c.showDate | date: 'dd/MM/yyyy') : '—' }}</td>
+                <td>{{ c.showDuration || '—' }}</td>
+                <td>{{ c.showAddress || '—' }}</td>
+                @if (editingContractShowId === c.showId) {
+                  <td>
+                    <input
+                      type="number"
+                      step="0.01"
+                      class="table-input"
+                      [(ngModel)]="editContractPrice"
+                      name="editContractPrice"
+                      placeholder="Montant (€)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      class="table-input"
+                      [(ngModel)]="editContractSubject"
+                      name="editContractSubject"
+                      placeholder="Objet / Conditions"
+                    />
+                  </td>
+                  <td class="actions-cell">
+                    <button
+                      type="button"
+                      class="btn-link"
+                      (click)="saveContract(c.showId)"
+                    >
+                      Enregistrer
+                    </button>
+                    <button type="button" class="btn-link-muted" (click)="cancelEditContract()">
+                      Annuler
+                    </button>
+                  </td>
+                } @else {
+                  <td>{{ c.price != null ? (c.price | number: '1.0-2') + ' €' : '—' }}</td>
+                  <td>{{ c.subject || '—' }}</td>
+                  <td class="actions-cell">
+                    <button type="button" class="btn-link" (click)="startEditContract(c)">
+                      Modifier
+                    </button>
+                    <button type="button" class="btn-link-danger" (click)="deleteContract(c)">
+                      Supprimer
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</div>

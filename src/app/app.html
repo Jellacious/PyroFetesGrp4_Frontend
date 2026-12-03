@@ -1,1 +1,20 @@
-<router-outlet />
+<header class="topbar">
+  <div class="topbar-inner">
+    <a routerLink="/dashboard" class="brand">
+      <img src="logo-pyrofetes.png" alt="Logo Pyro-Fêtes" class="brand-logo" />
+      <span>Pyro-Fêtes</span>
+    </a>
+    <nav class="nav">
+      <a routerLink="/dashboard" routerLinkActive="active">Tableau de bord</a>
+      <a routerLink="/customers" routerLinkActive="active">Clients &amp; Prospects</a>
+      <a routerLink="/reporting" routerLinkActive="active">Reporting</a>
+      <a routerLink="/providers" routerLinkActive="active">Prestataires</a>
+      <a routerLink="/pyrotechnicians" routerLinkActive="active">Artificiers</a>
+      <a routerLink="/planning" routerLinkActive="active">Planning</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <router-outlet />
+</main>

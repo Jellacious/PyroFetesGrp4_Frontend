@@ -1,0 +1,326 @@
+<div class="page">
+  <div class="breadcrumb">
+    <a routerLink="/customers">← Retour aux clients</a>
+  </div>
+
+  @if (loading()) {
+    <p class="info">Chargement...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (customer(); as c) {
+    <div class="page-header">
+      <h1>{{ c.name }} ({{ c.isClient ? 'Client' : 'Prospect' }})</h1>
+      <div class="header-actions">
+        @if (!editingCustomer) {
+          <button type="button" class="btn-secondary" (click)="startEditCustomer()">Modifier</button>
+          <button type="button" class="btn-danger" (click)="deleteCustomer()">Supprimer</button>
+        }
+      </div>
+    </div>
+
+    @if (customerActionError()) {
+      <p class="error">{{ customerActionError() }}</p>
+    }
+
+    <section class="card">
+      <h2>Coordonnées</h2>
+      @if (editingCustomer) {
+        <form class="form-grid" (ngSubmit)="saveCustomer()">
+          <input type="text" [(ngModel)]="editName" name="editName" placeholder="Nom *" required />
+          <select [(ngModel)]="editCustomerTypeLabel" name="editCustomerTypeLabel" required>
+            @for (seg of segmentOptions(); track seg) {
+              <option [value]="seg">{{ seg }}</option>
+            }
+          </select>
+          <input type="email" [(ngModel)]="editEmail" name="editEmail" placeholder="Email" />
+          <input type="text" [(ngModel)]="editPhone" name="editPhone" placeholder="Téléphone" />
+          <input type="text" [(ngModel)]="editAddress" name="editAddress" placeholder="Adresse" />
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Enregistrer</button>
+            <button type="button" class="btn-secondary" (click)="cancelEditCustomer()">
+              Annuler
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p><strong>Segment :</strong> {{ c.customerType?.label || '—' }}</p>
+        <p>
+          <strong>Statut :</strong> {{ c.isClient ? 'Client' : 'Prospect' }} ({{ c.showsCount }}
+          commande{{ c.showsCount > 1 ? 's' : '' }})
+        </p>
+        <p><strong>Email :</strong> {{ c.email || '—' }}</p>
+        <p><strong>Téléphone :</strong> {{ c.phone || '—' }}</p>
+        <p><strong>Adresse :</strong> {{ c.address || '—' }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Suivi des opportunités &amp; Notes</h2>
+      <form class="note-form" (ngSubmit)="saveNote()">
+        <textarea
+          [(ngModel)]="opportunityNote"
+          name="opportunityNote"
+          rows="4"
+          placeholder="Opportunités de vente, besoins du client, développement commercial, notes diverses..."
+        ></textarea>
+        <div class="note-actions">
+          <button type="submit" class="btn-primary">Enregistrer</button>
+          @if (noteSaved()) {
+            <span class="saved-msg">Enregistré.</span>
+          }
+          @if (noteError()) {
+            <span class="error-inline">{{ noteError() }}</span>
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Contacts externes</h2>
+      <form class="inline-form" (ngSubmit)="addContact()">
+        <input type="text" [(ngModel)]="contactName" name="cName" placeholder="Nom *" required />
+        <input type="text" [(ngModel)]="contactTitle" name="cTitle" placeholder="Titre (ex: M., Mme)" />
+        <input type="text" [(ngModel)]="contactRole" name="cRole" placeholder="Rôle (ex: Secrétaire)" />
+        <input type="email" [(ngModel)]="contactEmail" name="cEmail" placeholder="Email" />
+        <button type="submit" class="btn-primary">Ajouter</button>
+      </form>
+      @if (contactError()) {
+        <p class="error-inline">{{ contactError() }}</p>
+      }
+      @if (contacts().length === 0) {
+        <p class="empty">Aucun contact externe.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Titre</th>
+              <th>Rôle</th>
+              <th>Email</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ct of contacts(); track ct.id) {
+              @if (editingContactId === ct.id) {
+                <tr>
+                  <td>
+                    <input
+                      type="text"
+                      class="table-input"
+                      [(ngModel)]="editContactName"
+                      name="ecName"
+                      required
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      class="table-input"
+                      [(ngModel)]="editContactTitle"
+                      name="ecTitle"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      class="table-input"
+                      [(ngModel)]="editContactRole"
+                      name="ecRole"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="email"
+                      class="table-input"
+                      [(ngModel)]="editContactEmail"
+                      name="ecEmail"
+                    />
+                  </td>
+                  <td class="row-actions">
+                    <button type="button" class="btn-small btn-primary" (click)="saveContact(ct.id)">
+                      Enregistrer
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-small btn-secondary"
+                      (click)="cancelEditContact()"
+                    >
+                      Annuler
+                    </button>
+                  </td>
+                </tr>
+              } @else {
+                <tr>
+                  <td>{{ ct.name || '—' }}</td>
+                  <td>{{ ct.title || '—' }}</td>
+                  <td>{{ ct.role || '—' }}</td>
+                  <td>{{ ct.email || '—' }}</td>
+                  <td class="row-actions">
+                    <button
+                      type="button"
+                      class="btn-small btn-secondary"
+                      (click)="startEditContact(ct)"
+                    >
+                      Modifier
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-small btn-danger"
+                      (click)="deleteContact(ct)"
+                    >
+                      Supprimer
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Historique (interactions, devis, commandes)</h2>
+      @if (contacts().length > 0) {
+        <form class="inline-form" (ngSubmit)="addInteraction()">
+          <select [(ngModel)]="interactionContactId" name="iContact">
+            @for (ct of contacts(); track ct.id) {
+              <option [value]="ct.id">{{ ct.name }}</option>
+            }
+          </select>
+          <select [(ngModel)]="interactionChannel" name="iChannel">
+            <option value="call">Appel</option>
+            <option value="email">Email</option>
+            <option value="meeting">Réunion</option>
+          </select>
+          <input type="date" [(ngModel)]="interactionDate" name="iDate" />
+          <input
+            type="text"
+            class="flex-input"
+            [(ngModel)]="interactionContent"
+            name="iContent"
+            placeholder="Résumé *"
+            required
+          />
+          <button type="submit" class="btn-primary">Ajouter</button>
+        </form>
+      } @else {
+        <p class="empty">Ajoutez d'abord un contact externe pour enregistrer une interaction.</p>
+      }
+      @if (interactionError()) {
+        <p class="error-inline">{{ interactionError() }}</p>
+      }
+
+      @if (historyItems().length === 0) {
+        <p class="empty">Aucun événement dans l'historique.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Contact</th>
+              <th>Résumé</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of historyItems(); track item.type + '-' + item.sourceId) {
+              @if (editingInteractionKey === item.type + '-' + item.sourceId) {
+                <tr>
+                  <td>
+                    <input
+                      type="date"
+                      class="table-input"
+                      [(ngModel)]="editInteractionDate"
+                      name="eiDate"
+                    />
+                  </td>
+                  <td>
+                    <select
+                      class="table-input"
+                      [(ngModel)]="editInteractionChannel"
+                      name="eiChannel"
+                    >
+                      <option value="call">Appel</option>
+                      <option value="email">Email</option>
+                      <option value="meeting">Réunion</option>
+                    </select>
+                  </td>
+                  <td>
+                    @if (contacts().length > 0) {
+                      <select
+                        class="table-input"
+                        [(ngModel)]="editInteractionContactId"
+                        name="eiContact"
+                      >
+                        @for (ct of contacts(); track ct.id) {
+                          <option [value]="ct.id">{{ ct.name }}</option>
+                        }
+                      </select>
+                    } @else {
+                      {{ item.contactName || '—' }}
+                    }
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      class="table-input"
+                      [(ngModel)]="editInteractionContent"
+                      name="eiContent"
+                      required
+                    />
+                  </td>
+                  <td class="row-actions">
+                    <button
+                      type="button"
+                      class="btn-small btn-primary"
+                      (click)="saveInteraction()"
+                    >
+                      Enregistrer
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-small btn-secondary"
+                      (click)="cancelEditInteraction()"
+                    >
+                      Annuler
+                    </button>
+                  </td>
+                </tr>
+              } @else {
+                <tr>
+                  <td>{{ item.date ? (item.date | date: 'dd/MM/yyyy') : '—' }}</td>
+                  <td>{{ formatHistoryType(item.type) }}</td>
+                  <td>{{ item.contactName || '—' }}</td>
+                  <td>{{ item.summary || '—' }}</td>
+                  <td class="row-actions">
+                    @if (isInteraction(item.type)) {
+                      <button
+                        type="button"
+                        class="btn-small btn-secondary"
+                        (click)="startEditInteraction(item)"
+                      >
+                        Modifier
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-small btn-danger"
+                        (click)="deleteInteraction(item)"
+                      >
+                        Supprimer
+                      </button>
+                    } @else {
+                      —
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</div>

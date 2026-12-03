@@ -1,0 +1,124 @@
+<div class="dashboard">
+  <h1>Tableau de bord</h1>
+
+  @if (loading()) {
+    <p class="info">Chargement des données...</p>
+  } @else if (error()) {
+    <div class="error-box">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="loadData()">Réessayer</button>
+    </div>
+  } @else {
+    @if (reporting(); as rep) {
+      <section class="kpis">
+        <a class="kpi" routerLink="/customers">
+          <span class="kpi-label">Clients</span>
+          <strong class="kpi-value">{{ rep.clientsCount }}</strong>
+        </a>
+        <a class="kpi" routerLink="/customers">
+          <span class="kpi-label">Prospects</span>
+          <strong class="kpi-value">{{ rep.prospectsCount }}</strong>
+        </a>
+        <a class="kpi" routerLink="/reporting">
+          <span class="kpi-label">Chiffre d'affaires</span>
+          <strong class="kpi-value">{{ rep.totalRevenue | number: '1.0-0' }} €</strong>
+        </a>
+        <div class="kpi">
+          <span class="kpi-label">Alertes F4T2</span>
+          <strong class="kpi-value">{{ alerts().length }}</strong>
+        </div>
+      </section>
+    }
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Alertes d'expiration des agréments F4T2</h2>
+        <div class="filters">
+          <button
+            type="button"
+            [class.active]="selectedLevel() === 'all'"
+            (click)="setLevel('all')"
+          >
+            Tous
+          </button>
+          <button
+            type="button"
+            [class.active]="selectedLevel() === 'Expire'"
+            (click)="setLevel('Expire')"
+          >
+            Expiré
+          </button>
+          <button
+            type="button"
+            [class.active]="selectedLevel() === '15jours'"
+            (click)="setLevel('15jours')"
+          >
+            15 jours
+          </button>
+          <button
+            type="button"
+            [class.active]="selectedLevel() === '1mois'"
+            (click)="setLevel('1mois')"
+          >
+            1 mois
+          </button>
+          <button
+            type="button"
+            [class.active]="selectedLevel() === '2mois'"
+            (click)="setLevel('2mois')"
+          >
+            2 mois
+          </button>
+          <button
+            type="button"
+            [class.active]="selectedLevel() === '3mois'"
+            (click)="setLevel('3mois')"
+          >
+            3 mois
+          </button>
+        </div>
+      </div>
+
+      @if (filteredAlerts().length === 0) {
+        <p class="empty">Aucune alerte F4T2 pour ce filtre.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Artificier</th>
+              <th>N° Agrément</th>
+              <th>Expiration</th>
+              <th>Échéance</th>
+              <th>Palier</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of filteredAlerts(); track a.pyrotechnicianId) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/pyrotechnicians', a.pyrotechnicianId]">
+                    {{ a.pyrotechnicianName || '—' }}
+                  </a>
+                </td>
+                <td>{{ a.licenseNumber || '—' }}</td>
+                <td>{{ a.expirationDate | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  @if (a.daysUntilExpiration <= 0) {
+                    Expiré ({{ -a.daysUntilExpiration }} j)
+                  } @else {
+                    Dans {{ a.daysUntilExpiration }} j
+                  }
+                </td>
+                <td>
+                  <span class="badge" [class]="'badge badge-' + a.alertLevel">
+                    {{ formatAlertLevel(a.alertLevel) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,28 @@
+.page { display: flex; flex-direction: column; gap: 16px; }
+h1 { margin: 0; font-size: 1.5rem; }
+h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.page-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.header-actions { display: flex; gap: 8px; }
+.btn-primary { padding: 6px 12px; border: 1px solid #0d6efd; background: #0d6efd; color: #fff; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+.btn-secondary { padding: 6px 12px; border: 1px solid #ced4da; background: #f8f9fa; color: #212529; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+.btn-link-danger { border: none; background: none; color: #dc3545; cursor: pointer; padding: 0; font-size: 0.9rem; }
+.btn-link-danger:hover { text-decoration: underline; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.form-grid input, .form-grid select { padding: 6px 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 0.9rem; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.inline-form input { flex: 1; min-width: 220px; padding: 6px 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 0.9rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { padding: 3px 8px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; font-size: 0.85rem; color: #495057; }
+.filters-bar { display: flex; flex-wrap: wrap; gap: 8px; background: #fff; border: 1px solid #dee2e6; border-radius: 6px; padding: 12px; }
+.filters-bar input, .filters-bar select { padding: 6px 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 0.9rem; }
+.filters-bar input { flex: 1; min-width: 200px; }
+.card { background: #fff; border: 1px solid #dee2e6; border-radius: 6px; padding: 16px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #dee2e6; }
+th { font-weight: 600; color: #495057; background: #f8f9fa; }
+td a { color: #0d6efd; text-decoration: none; }
+td a:hover { text-decoration: underline; }
+.actions-cell { display: flex; gap: 12px; align-items: center; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.info, .empty { color: #6c757d; margin: 0; }
+.error { color: #842029; background: #f8d7da; padding: 12px; border-radius: 6px; margin: 0; }

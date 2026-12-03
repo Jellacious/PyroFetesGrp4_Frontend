@@ -1,0 +1,143 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Artificiers &amp; Agréments F4T2</h1>
+    <div class="header-actions">
+      <a routerLink="/planning" class="btn-secondary">Planning des disponibilités</a>
+      <button type="button" class="btn-primary" (click)="showForm = !showForm">
+        {{ showForm ? 'Fermer' : '+ Nouvel artificier' }}
+      </button>
+    </div>
+  </div>
+
+  @if (showForm) {
+    <form class="card form-grid" (ngSubmit)="createPyrotechnician()">
+      <label class="field">
+        <span>Nom *</span>
+        <input type="text" [(ngModel)]="newName" name="pyroName" placeholder="Nom complet" required />
+      </label>
+      <label class="field">
+        <span>N° Agrément F4T2</span>
+        <input type="text" [(ngModel)]="newLicense" name="pyroLic" placeholder="Ex : F4T2-2024-001" />
+      </label>
+      <label class="field">
+        <span>Date de délivrance F4T2 (optionnel)</span>
+        <input type="date" [(ngModel)]="newObtainedDate" name="pyroDate" />
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Enregistrer</button>
+      </div>
+    </form>
+  }
+
+  @if (!loading() && !error() && alerts().length > 0) {
+    <section class="card alerts-card">
+      <h2>Alertes d'expiration F4T2 ({{ alerts().length }})</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Artificier</th>
+            <th>N° Agrément</th>
+            <th>Date d'expiration</th>
+            <th>Échéance</th>
+            <th>Niveau d'alerte</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of alerts(); track a.approvalId) {
+            <tr>
+              <td>
+                <a [routerLink]="['/pyrotechnicians', a.pyrotechnicianId]">
+                  {{ a.pyrotechnicianName || 'Artificier #' + a.pyrotechnicianId }}
+                </a>
+              </td>
+              <td>{{ a.licenseNumber || '—' }}</td>
+              <td>{{ a.expirationDate ? (a.expirationDate | date: 'dd/MM/yyyy') : '—' }}</td>
+              <td>{{ formatDaysRemaining(a.daysUntilExpiration) }}</td>
+              <td>
+                <span [class]="getBadgeClass(a.alertLevel)">
+                  {{ formatAlertLevel(a.alertLevel) }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <form class="card filters-bar" (ngSubmit)="loadData()">
+    <input
+      type="text"
+      [(ngModel)]="searchTerm"
+      name="search"
+      placeholder="Rechercher par nom ou n° d'agrément F4T2..."
+    />
+    <select
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+      name="statusFilter"
+    >
+      <option value="all">Tous les statuts F4T2</option>
+      <option value="alert">Toutes les alertes (≤ 3 mois / expirés)</option>
+      <option value="Expire">Expiré</option>
+      <option value="15jours">Alerte 15 jours</option>
+      <option value="1mois">Alerte 1 mois</option>
+      <option value="2mois">Alerte 2 mois</option>
+      <option value="3mois">Alerte 3 mois</option>
+      <option value="valid">Valide</option>
+      <option value="none">Aucun agrément</option>
+    </select>
+    <button type="submit" class="btn-primary">Rechercher</button>
+    @if (searchTerm || statusFilter() !== 'all') {
+      <button type="button" class="btn-secondary" (click)="resetSearch()">Réinitialiser</button>
+    }
+  </form>
+
+  @if (loading()) {
+    <p class="info">Chargement...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (filteredPyrotechnicians().length === 0) {
+    <p class="empty">Aucun artificier trouvé.</p>
+  } @else {
+    <section class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>N° Agrément F4T2</th>
+            <th>Date d'expiration</th>
+            <th>Statut F4T2</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of filteredPyrotechnicians(); track p.id) {
+            <tr>
+              <td>{{ p.name || '—' }}</td>
+              <td>{{ p.licenseNumber || '—' }}</td>
+              <td>
+                {{
+                  getLatestExpirationDate(p)
+                    ? (getLatestExpirationDate(p) | date: 'dd/MM/yyyy')
+                    : '—'
+                }}
+              </td>
+              <td>
+                <span [class]="getBadgeClass(getStatusCode(p))">
+                  {{ getStatusLabel(p) }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <a [routerLink]="['/pyrotechnicians', p.id]">Voir fiche</a>
+                <button type="button" class="btn-link-danger" (click)="deletePyrotechnician(p)">
+                  Supprimer
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>

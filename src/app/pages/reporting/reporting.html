@@ -1,0 +1,110 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Reporting &amp; Analyses</h1>
+    <div class="filter-bar">
+      <select [(ngModel)]="typeFilter" (change)="loadReporting()">
+        <option value="">Tous les segments</option>
+        @for (type of availableTypes(); track type) {
+          <option [value]="type">{{ type }}</option>
+        }
+      </select>
+      @if (typeFilter) {
+        <button type="button" class="btn-secondary" (click)="resetFilter()">Réinitialiser</button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="info">Chargement...</p>
+  } @else if (error()) {
+    <div class="error-box">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="loadReporting()">Réessayer</button>
+    </div>
+  } @else if (reporting(); as r) {
+    <section class="kpis">
+      <div class="kpi">
+        <span class="kpi-label">Chiffre d'affaires total</span>
+        <strong>{{ r.totalRevenue | number: '1.0-0' }} €</strong>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Clients actifs</span>
+        <strong>{{ r.clientsCount }}</strong>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Prospects</span>
+        <strong>{{ r.prospectsCount }}</strong>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Conversion Prospect → Client</span>
+        <strong>{{ conversionRate() }} %</strong>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>CA par type de client</h2>
+      @if (r.byCustomerType.length === 0) {
+        <p class="empty">Aucune donnée disponible.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Segment</th>
+              <th>Clients / Prospects</th>
+              <th>Devis</th>
+              <th>Commandes</th>
+              <th>CA</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of r.byCustomerType; track t.customerType?.id ?? 'none') {
+              <tr>
+                <td>{{ t.customerType?.label || 'Non renseigné' }}</td>
+                <td>{{ t.customersCount }}</td>
+                <td>{{ t.quotationsCount }}</td>
+                <td>{{ t.showsCount }}</td>
+                <td>{{ t.totalRevenue | number: '1.0-0' }} €</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="card">
+      <h2>CA par client</h2>
+      @if (r.byCustomer.length === 0) {
+        <p class="empty">Aucun client trouvé.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Segment</th>
+              <th>Statut</th>
+              <th>Devis</th>
+              <th>Commandes</th>
+              <th>CA</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of r.byCustomer; track c.customerId) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/customers', c.customerId]">
+                    {{ c.customerName || '—' }}
+                  </a>
+                </td>
+                <td>{{ c.customerType?.label || '—' }}</td>
+                <td>{{ c.isClient ? 'Client' : 'Prospect' }}</td>
+                <td>{{ c.quotationsCount }}</td>
+                <td>{{ c.showsCount }}</td>
+                <td>{{ c.totalRevenue | number: '1.0-0' }} €</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</div>

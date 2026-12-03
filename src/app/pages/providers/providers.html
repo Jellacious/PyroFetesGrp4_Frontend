@@ -1,0 +1,129 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Prestataires Externes</h1>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="showTypeForm = !showTypeForm">
+        {{ showTypeForm ? 'Fermer types' : 'Types de prestation' }}
+      </button>
+      <button type="button" class="btn-primary" (click)="showForm = !showForm">
+        {{ showForm ? 'Fermer' : '+ Nouveau prestataire' }}
+      </button>
+    </div>
+  </div>
+
+  @if (actionError()) {
+    <p class="error">{{ actionError() }}</p>
+  }
+
+  @if (showTypeForm) {
+    <section class="card">
+      <h2>Types de prestation</h2>
+      <form class="inline-form" (ngSubmit)="createServiceType()">
+        <input
+          type="text"
+          [(ngModel)]="newTypeLabel"
+          name="newTypeLabel"
+          placeholder="Nouveau type (ex: Sonorisation, Sécurité) *"
+          required
+        />
+        <button type="submit" class="btn-primary">Ajouter</button>
+      </form>
+      @if (serviceTypes().length > 0) {
+        <div class="tags">
+          @for (t of serviceTypes(); track t.id) {
+            <span class="tag">{{ t.label }}</span>
+          }
+        </div>
+      } @else {
+        <p class="empty">Aucun type de prestation enregistré.</p>
+      }
+    </section>
+  }
+
+  @if (showForm) {
+    <form class="card form-grid" (ngSubmit)="createProvider()">
+      <input type="text" [(ngModel)]="newName" name="pName" placeholder="Nom *" required />
+      <select [(ngModel)]="newServiceTypeId" name="pType">
+        <option [ngValue]="null">Type de prestation...</option>
+        @for (t of serviceTypes(); track t.id) {
+          <option [ngValue]="t.id">{{ t.label }}</option>
+        }
+      </select>
+      <input type="email" [(ngModel)]="newEmail" name="pEmail" placeholder="Email" />
+      <input type="text" [(ngModel)]="newPhone" name="pPhone" placeholder="Téléphone" />
+      <input type="text" [(ngModel)]="newAddress" name="pAddress" placeholder="Adresse" />
+      <button type="submit" class="btn-primary">Enregistrer</button>
+    </form>
+  }
+
+  <section class="filters-bar">
+    <input
+      type="text"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+      placeholder="Rechercher un prestataire par nom, email, téléphone ou adresse..."
+    />
+    <select
+      [ngModel]="selectedTypeId()"
+      (ngModelChange)="selectedTypeId.set($event)"
+      name="filterServiceType"
+    >
+      <option [ngValue]="null">Tous les types de prestation</option>
+      @for (t of serviceTypes(); track t.id) {
+        <option [ngValue]="t.id">{{ t.label }}</option>
+      }
+    </select>
+  </section>
+
+  @if (loading()) {
+    <p class="info">Chargement...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (filteredProviders().length === 0) {
+    <p class="empty">Aucun prestataire trouvé.</p>
+  } @else {
+    <section class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Types de prestation</th>
+            <th>Tarifs</th>
+            <th>Email</th>
+            <th>Téléphone</th>
+            <th>Adresse</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of filteredProviders(); track p.id) {
+            <tr>
+              <td>{{ p.name || '—' }}</td>
+              <td>
+                @if (p.serviceTypes && p.serviceTypes.length > 0) {
+                  <div class="tags">
+                    @for (t of p.serviceTypes; track t.id) {
+                      <span class="tag">{{ t.label }}</span>
+                    }
+                  </div>
+                } @else {
+                  —
+                }
+              </td>
+              <td class="nowrap">{{ getTariffLabel(p.id) }}</td>
+              <td>{{ p.email || '—' }}</td>
+              <td>{{ p.phone || '—' }}</td>
+              <td>{{ p.address || '—' }}</td>
+              <td class="actions-cell">
+                <a [routerLink]="['/providers', p.id]">Voir fiche</a>
+                <button type="button" class="btn-link-danger" (click)="deleteProvider(p)">
+                  Supprimer
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>

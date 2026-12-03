@@ -1,0 +1,232 @@
+<div class="page">
+  <div class="breadcrumb">
+    <a routerLink="/pyrotechnicians">← Retour aux artificiers</a>
+    <a routerLink="/planning">Voir le planning des disponibilités</a>
+  </div>
+
+  @if (loading()) {
+    <p class="info">Chargement...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (pyro(); as p) {
+    <div class="page-header">
+      <h1>{{ p.name || 'Artificier #' + p.id }}</h1>
+      <div class="header-actions">
+        @if (!editingPyro) {
+          <button type="button" class="btn-secondary" (click)="startEditPyro()">Modifier</button>
+        }
+        <button type="button" class="btn-danger" (click)="deletePyro()">Supprimer</button>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Informations &amp; Agrément F4T2</h2>
+
+      @if (editingPyro) {
+        <form class="inline-form" (ngSubmit)="savePyro()">
+          <label class="field">
+            <span>Nom *</span>
+            <input type="text" [(ngModel)]="editName" name="editName" required />
+          </label>
+          <label class="field">
+            <span>N° d'agrément F4T2</span>
+            <input type="text" [(ngModel)]="editLicense" name="editLicense" />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Enregistrer</button>
+            <button type="button" class="btn-secondary" (click)="editingPyro = false">
+              Annuler
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="info-grid">
+          <p><strong>Nom :</strong> {{ p.name || '—' }}</p>
+          <p><strong>N° d'agrément F4T2 :</strong> {{ p.licenseNumber || '—' }}</p>
+          <p>
+            <strong>Date d'expiration :</strong>
+            {{ getLatestExpirationDate() ? (getLatestExpirationDate() | date: 'dd/MM/yyyy') : '—' }}
+          </p>
+          <p>
+            <strong>Statut F4T2 :</strong>
+            <span [class]="getBadgeClass(getCurrentStatusCode())">
+              {{ formatAlertLevel(getCurrentStatusCode()) }}
+            </span>
+            @if (alert(); as al) {
+              <span class="days-info">({{ formatDaysRemaining(al.daysUntilExpiration) }})</span>
+            }
+          </p>
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Historique des agréments F4T2 (validité 5 ans)</h2>
+
+      <form class="inline-form" (ngSubmit)="addApproval()">
+        <label class="field">
+          <span>Date de délivrance *</span>
+          <input type="date" [(ngModel)]="obtainedDate" name="obtainedDate" required />
+        </label>
+        <label class="field field-grow">
+          <span>Référence / fichier certificat</span>
+          <input
+            type="text"
+            [(ngModel)]="filePathCertification"
+            name="filePathCertification"
+            placeholder="Ex : F4T2_certificat_2025.pdf"
+          />
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">
+            {{ p.approvals.length ? '+ Enregistrer un renouvellement' : '+ Ajouter un agrément' }}
+          </button>
+        </div>
+      </form>
+
+      @if (!p.approvals.length) {
+        <p class="empty">Aucun agrément enregistré.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Date de délivrance</th>
+              <th>Date d'expiration</th>
+              <th>Statut</th>
+              <th>Certificat</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of p.approvals; track a.id; let i = $index) {
+              <tr>
+                <td>{{ getApprovalType(i, p.approvals.length) }}</td>
+                @if (editingApprovalId === a.id) {
+                  <td>
+                    <input
+                      type="date"
+                      class="table-input"
+                      [(ngModel)]="editApprovalDate"
+                      name="editApprovalDate"
+                      required
+                    />
+                  </td>
+                  <td>{{ getExpirationDate(editApprovalDate) | date: 'dd/MM/yyyy' }}</td>
+                  <td>
+                    <span [class]="getApprovalRowStatus(a, i).cls">
+                      {{ getApprovalRowStatus(a, i).label }}
+                    </span>
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      class="table-input"
+                      [(ngModel)]="editApprovalFile"
+                      name="editApprovalFile"
+                    />
+                  </td>
+                  <td class="actions-cell">
+                    <button type="button" class="btn-link" (click)="saveApproval(a.id)">
+                      Enregistrer
+                    </button>
+                    <button type="button" class="btn-link-muted" (click)="cancelEditApproval()">
+                      Annuler
+                    </button>
+                  </td>
+                } @else {
+                  <td>{{ a.obtainedDate ? (a.obtainedDate | date: 'dd/MM/yyyy') : '—' }}</td>
+                  <td>
+                    {{
+                      getExpirationDate(a.obtainedDate)
+                        ? (getExpirationDate(a.obtainedDate) | date: 'dd/MM/yyyy')
+                        : '—'
+                    }}
+                  </td>
+                  <td>
+                    <span [class]="getApprovalRowStatus(a, i).cls">
+                      {{ getApprovalRowStatus(a, i).label }}
+                    </span>
+                  </td>
+                  <td>{{ a.filePathCertification || '—' }}</td>
+                  <td class="actions-cell">
+                    <button type="button" class="btn-link" (click)="startEditApproval(a)">
+                      Modifier
+                    </button>
+                    <button type="button" class="btn-link-danger" (click)="deleteApproval(a.id)">
+                      Supprimer
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Affectations aux spectacles</h2>
+
+      @if (actionError()) {
+        <p class="error">{{ actionError() }}</p>
+      }
+
+      <form class="inline-form" (ngSubmit)="addAssignment()">
+        <label class="field field-grow">
+          <span>Spectacle à affecter</span>
+          <select [(ngModel)]="selectedShowId" name="selectedShowId" required>
+            <option value="">-- Sélectionner un spectacle --</option>
+            @for (s of availableShows(); track s.id) {
+              <option [value]="s.id">
+                {{ s.label || 'Spectacle #' + s.id }}
+                @if (s.date) {
+                  — {{ s.date | date: 'dd/MM/yyyy' }}
+                }
+                @if (s.address) {
+                  ({{ s.address }})
+                }
+              </option>
+            }
+          </select>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="!selectedShowId">
+            + Affecter
+          </button>
+        </div>
+      </form>
+
+      @if (!assignments().length) {
+        <p class="empty">Aucune affectation enregistrée pour cet artificier.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Spectacle</th>
+              <th>Date</th>
+              <th>Durée</th>
+              <th>Lieu</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of assignments(); track a.showId) {
+              <tr>
+                <td>{{ a.showLabel || 'Spectacle #' + a.showId }}</td>
+                <td>{{ a.showDate ? (a.showDate | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td>{{ a.showDuration || '—' }}</td>
+                <td>{{ a.showAddress || '—' }}</td>
+                <td>
+                  <button type="button" class="btn-link-danger" (click)="removeAssignment(a)">
+                    Retirer
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</div>
